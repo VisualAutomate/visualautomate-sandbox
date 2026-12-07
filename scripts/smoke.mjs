@@ -72,12 +72,26 @@ check(
     [],
     ({ code, out }) => code !== 0 && /requires "fs" which is not an allowed package/.test(out),
 )
+// Two gigabytes: more than light's one, the default, less than standard's four.
+const twoGigabytes = `const blocks = []; for (let i = 0; i < 16; i++) { const b = new Uint8Array(128 * 1024 * 1024); b.fill(1); blocks.push(b) }`
+check(
+    "the default tier is light, which stops a step using more than 1 GB",
+    plugin(`${twoGigabytes} return { output: "success" }`),
+    [],
+    ({ code }) => code !== 0,
+)
+check(
+    "the standard tier has room for the same step",
+    plugin(`${twoGigabytes} return { output: "success", data: { mb: blocks.length * 128 } }`),
+    ["--tier", "standard"],
+    ({ code, out }) => code === 0 && /"mb": 2048/.test(out),
+)
 // Five gigabytes: more than standard's four, less than boosted's six.
 const fiveGigabytes = `const blocks = []; for (let i = 0; i < 40; i++) { const b = new Uint8Array(128 * 1024 * 1024); b.fill(1); blocks.push(b) }`
 check(
     "the standard tier stops a step using more than 4 GB",
     plugin(`${fiveGigabytes} return { output: "success" }`),
-    [],
+    ["--tier", "standard"],
     ({ code }) => code !== 0,
 )
 check(
@@ -91,9 +105,13 @@ check(
     {
         "manifest.json": {
             description: "List repositories",
-            properties: { account: { label: "Account", type: "connection" } },
+            properties: { apiKey: { label: "API key", type: "secret" } },
             outputs: ["success", "error"],
-            action: { connection: "account", request: { method: "GET", path: "user/repos" }, outputs: { count: "{{response | length}}" } },
+            action: {
+                baseUrl: "https://api.github.com",
+                request: { method: "GET", path: "user/repos", headers: { Authorization: "Bearer {{config.apiKey}}" } },
+                outputs: { count: "{{response | length}}" },
+            },
         },
     },
     [],

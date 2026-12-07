@@ -1,8 +1,7 @@
 name: CI
 
 # Build the image and run the smoke test against it, on every push and pull
-# request. Publishing the image is done by hand with `npm run release`; see the
-# README.
+# request. Publishing the image is done by hand; see CONTRIBUTING.md.
 
 on:
   push:
